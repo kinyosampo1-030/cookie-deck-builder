@@ -79,6 +79,26 @@ const COOKIE_SKILLS = ["登場時", "一回合一次", "啟動", "在自己回�
 
 const CARD_BACK_URL = "https://static.wixstatic.com/media/2295bf_b9aee85e881243d99276b2f571927305~mv2.png";
 
+const UPDATE_NOTICE_CONFIG = {
+  enabled: true,                      // 總開關：false 可暫時停用自動彈窗
+  version: "2026-10-BS12",            // 每次正式推播新版本時更改此字串
+  badge: "NEW POOL",
+  title: "BS12 擴充包卡池更新！",
+  subtitle: "全新系列卡片與異圖版本已上架，點選下方主打卡片可預覽詳情，或直接篩選完整卡表。",
+  targetSeries: "BS12",               // 點擊「篩選完整卡表」時自動套用的系列
+  featuredCardIds: [                  // 手動填寫 4~6 張主打卡片 ID
+    "BS12-074",
+    "BS12-092",
+    "BS12-112",
+    "BS12-053"
+  ],
+  highlightNotes: [
+    "新增 BS12 全系列卡片、英文名稱與技能標籤",
+    "卡包商城同步上架 BS12 擴充包",
+    "圖鑑系統開放 BS12 收集成就！敬請嘗試！"
+  ]
+};
+
 const INITIAL_CARDS = [
   {
     id: "BS1-001", series: "BS1", number: "001", name: "勇氣餅乾", nameEn: "GingerBrave", type: CARD_TYPES.COOKIE, color: CARD_COLORS.RED, level: CARD_LEVELS.LV1, rarity: "C", 
@@ -2228,6 +2248,147 @@ const StatBadge = ({ icon: Icon, label, current, max, color = "blue", warningAtF
   return (<div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border ${colorStyle}`}><Icon size={16} /><span>{label}:</span><span className={isFull ? "font-bold" : ""}>{current} / {max}</span></div>);
 };
 
+const UpdateNoticeModal = ({ config, allCards, onClose, onDismissWeek, onFilterSeries, onOpenPackShop, onViewCard, lang, preferredArts }) => {
+  const featuredCards = useMemo(() => {
+    if (!config?.featuredCardIds) return [];
+    return config.featuredCardIds
+      .map(id => allCards.find(c => c.id === id))
+      .filter(Boolean);
+  }, [config, allCards]);
+
+  return (
+    <div className="fixed inset-0 bg-black/80 z-[95] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200" onClick={e => e.stopPropagation()}>
+        
+        {/* 頂部標題區 */}
+        <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-5 text-white relative shrink-0 border-b border-slate-700">
+          <button onClick={onClose} className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-colors">
+            <X size={22} />
+          </button>
+          <div className="flex items-center gap-2 mb-2">
+            <span className="bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 text-[10px] font-black px-2.5 py-0.5 rounded-full tracking-wider uppercase shadow">
+              {config.badge}
+            </span>
+            <span className="text-xs font-mono text-slate-400">{config.version}</span>
+          </div>
+          <h2 className="text-xl md:text-2xl font-black tracking-tight flex items-center gap-2">
+            <Sparkles size={22} className="text-yellow-400 shrink-0" />
+            {config.title}
+          </h2>
+          {config.subtitle && (
+            <p className="text-xs md:text-sm text-slate-300 mt-1.5 leading-relaxed">
+              {config.subtitle}
+            </p>
+          )}
+        </div>
+
+        {/* 中央可捲動內容區 */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-slate-50">
+          
+          {/* 更新重點條列 */}
+          {config.highlightNotes && config.highlightNotes.length > 0 && (
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <h3 className="text-xs font-black text-slate-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                <CheckCircle size={14} className="text-emerald-500" />
+                {lang === 'en' ? 'Update Highlights' : '本次更新重點'}
+              </h3>
+              <ul className="space-y-1.5 text-sm text-slate-700 font-medium">
+                {config.highlightNotes.map((note, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="text-blue-500 font-black mt-0.5">•</span>
+                    <span>{note}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* 主打卡片展示區 */}
+          {featuredCards.length > 0 && (
+            <div>
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-xs font-black text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <Star size={14} className="text-amber-500 fill-amber-500" />
+                  {lang === 'en' ? 'Featured New Cards' : '本次主打卡片 (點擊可檢視大圖)'}
+                </h3>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {featuredCards.map(card => {
+                  const displayImg = preferredArts?.[card.id] || card.imageUrl;
+                  return (
+                    <div
+                      key={card.id}
+                      onClick={() => onViewCard(card)}
+                      className="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all cursor-pointer overflow-hidden flex flex-col group"
+                    >
+                      <div className="relative aspect-[3/4] bg-slate-200 overflow-hidden">
+                        {displayImg ? (
+                          <img src={displayImg} alt={card.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        ) : (
+                          <div className={`w-full h-full p-2 flex flex-col justify-between ${getCardColorStyles(card.color)}`}>
+                            <span className="font-bold text-xs line-clamp-3">{cName(card, lang)}</span>
+                          </div>
+                        )}
+                        {card.rarity && card.rarity !== 'C' && (
+                          <span className={`absolute top-1.5 right-1.5 text-[10px] font-black px-1.5 py-0.5 rounded shadow border ${getRarityStyle(card.rarity)}`}>
+                            {card.rarity}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2 text-center">
+                        <div className="font-bold text-xs text-slate-800 truncate">{cName(card, lang)}</div>
+                        <div className="text-[10px] font-mono text-slate-400">{card.id}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 快捷導流按鈕 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            {config.targetSeries && (
+              <button
+                onClick={onFilterSeries}
+                className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
+              >
+                <Filter size={16} />
+                {lang === 'en' ? `Filter ${config.targetSeries} Cards` : `立即篩選 ${config.targetSeries} 完整卡表`}
+              </button>
+            )}
+            <button
+              onClick={onOpenPackShop}
+              className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
+            >
+              <PackageOpen size={16} />
+              {lang === 'en' ? 'Go to Pack Shop' : '前往卡包商城試手氣'}
+            </button>
+          </div>
+        </div>
+
+        {/* 底部操作列：一週內不再顯示 / 關閉 */}
+        <div className="p-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-2 shrink-0">
+          <button
+            onClick={onDismissWeek}
+            className="w-full sm:w-auto text-slate-500 hover:text-slate-800 hover:bg-slate-100 px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Clock size={14} />
+            {lang === 'en' ? "Don't show for 7 days" : '一週內不再自動顯示'}
+          </button>
+          <button
+            onClick={onClose}
+            className="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors active:scale-95"
+          >
+            {lang === 'en' ? 'Close' : '我知道了'}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [loadingError, setLoadingError] = useState(null);
@@ -2439,6 +2600,54 @@ export default function App() {
   const [showStorageModal, setShowStorageModal] = useState(false);
   const [showCommunityModal, setShowCommunityModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const hasCheckedUpdateNotice = useRef(false);
+
+  // 🌟 檢查瀏覽器記憶：決定是否自動彈出更新說明頁
+  useEffect(() => {
+    if (!isDataLoaded || !UPDATE_NOTICE_CONFIG.enabled || hasCheckedUpdateNotice.current) return;
+    hasCheckedUpdateNotice.current = true;
+
+    try {
+      const saved = localStorage.getItem('braverse-update-notice-dismiss');
+      if (saved) {
+        const { version, expireAt } = JSON.parse(saved);
+        // 若版本號相同且尚未滿 7 天，則不自動彈出
+        if (version === UPDATE_NOTICE_CONFIG.version && Date.now() < expireAt) {
+          return;
+        }
+      }
+    } catch (e) {
+      console.error("讀取公告設定失敗", e);
+    }
+    setShowUpdateModal(true);
+  }, [isDataLoaded]);
+
+  // 🌟 寫入瀏覽器記憶：7 天內不再自動顯示此版本
+  const handleDismissUpdateForWeek = () => {
+    try {
+      const expireAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+      localStorage.setItem(
+        'braverse-update-notice-dismiss',
+        JSON.stringify({ version: UPDATE_NOTICE_CONFIG.version, expireAt })
+      );
+    } catch (e) {}
+    setShowUpdateModal(false);
+    setToastMsg(lang === 'en' ? 'Hidden for 7 days.' : '已設定一週內不再自動顯示，隨時可從上方按鈕重新查看。');
+  };
+
+  // 🌟 一鍵跳轉並篩選本次更新系列
+  const handleJumpToUpdateSeries = () => {
+    setFilters({
+      search: "", type: "ALL", color: "ALL", level: "ALL",
+      series: UPDATE_NOTICE_CONFIG.targetSeries || "ALL",
+      rarity: "ALL", levelOrRarity: "ALL", skills: [],
+      showExtra: false, showFlip: false, showAncient: false, showDragon: false,
+      showBeast: false, showSoulJam: false, showArena: false, showAltArt: false
+    });
+    setShowUpdateModal(false);
+    setToastMsg(`已為您篩選 ${UPDATE_NOTICE_CONFIG.targetSeries} 系列卡片！`);
+  };
   const [showFilters, setShowFilters] = useState(true); 
   const [viewMode, setViewMode] = useState(() => {
       return typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'grid';
@@ -3248,13 +3457,20 @@ const handleExportCardData = () => {
 
       {showCollectionModal && <CollectionModal allCards={allCards} onClose={() => setShowCollectionModal(false)} lang={lang} userProfile={userProfile} handleCraftCard={handleCraftCard} handleSetAvatar={handleSetAvatar} user={user} />}
       
-      {showProfileModal && (
-        <ProfileModal 
-            user={user} 
-            onClose={() => setShowProfileModal(false)} 
-            onUpdateProfile={handleUpdateProfile} 
-            onLogout={handleLogout} 
-            lang={lang}
+      {showUpdateModal && (
+        <UpdateNoticeModal
+          config={UPDATE_NOTICE_CONFIG}
+          allCards={allCards}
+          onClose={() => setShowUpdateModal(false)}
+          onDismissWeek={handleDismissUpdateForWeek}
+          onFilterSeries={handleJumpToUpdateSeries}
+          onOpenPackShop={() => {
+            setShowUpdateModal(false);
+            setShowPackOpenerModal(true);
+          }}
+          onViewCard={setViewingCard}
+          lang={lang}
+          preferredArts={preferredArts}
         />
       )}
 
@@ -3290,7 +3506,16 @@ const handleExportCardData = () => {
                             <Languages size={16} className="text-yellow-400" />
                             <span>文/A</span>
                         </button>
-
+                        {(UPDATE_NOTICE_CONFIG.enabled || isAdmin) && (
+                            <button 
+                                onClick={() => setShowUpdateModal(true)} 
+                                className="bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 md:px-3 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 border border-amber-300"
+                                title={lang === 'zh' ? '更新說明' : 'Latest Update'}
+                            >
+                                <Sparkles size={16} className="text-amber-600" />
+                                <span>{lang === 'en' ? 'News' : '更新說明'}</span>
+                            </button>
+                        )}
                         {deferredPrompt && (
                             <button 
                                 onClick={handleInstallPWA} 
