@@ -82,9 +82,9 @@ const CARD_BACK_URL = "https://static.wixstatic.com/media/2295bf_b9aee85e881243d
 const UPDATE_NOTICE_CONFIG = {
   enabled: true,                      // 總開關：false 可暫時停用自動彈窗
   version: "2026-10-BS12",            // 每次正式推播新版本時更改此字串
-  badge: "NEW POOL",
+  badge: "Version",
   title: "BS12 擴充包卡池更新！",
-  subtitle: "全新系列卡片與異圖版本已上架，點選下方主打卡片可預覽詳情，或直接篩選完整卡表。",
+  subtitle: "全新系列卡片與異圖版本已上架。",
   targetSeries: "BS12",               // 點擊「篩選完整卡表」時自動套用的系列
   featuredCardIds: [                  // 手動填寫 4~6 張主打卡片 ID
     "BS12-074",
@@ -93,9 +93,9 @@ const UPDATE_NOTICE_CONFIG = {
     "BS12-053"
   ],
   highlightNotes: [
-    "新增 BS12 全系列卡片、英文名稱與技能標籤",
+    "新增 BS12 全系列卡片",
     "卡包商城同步上架 BS12 擴充包",
-    "圖鑑系統開放 BS12 收集成就！敬請嘗試！"
+    "圖鑑開放 BS12 收集成就！敬請嘗試！"
   ]
 };
 
@@ -1756,7 +1756,7 @@ const PackOpenerModal = ({ allCards, onClose, lang, user, userProfile, handleCla
         
         {/* 頂部控制列 */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 text-white border-b border-slate-700 pb-4">
-            <h2 className="text-2xl font-black flex items-center gap-2"><PackageOpen className="text-yellow-400" /> {lang==='en'?'Pack Opener':'卡包商城(每周分享牌組獲得50點!)'}</h2>
+            <h2 className="text-2xl font-black flex items-center gap-2"><PackageOpen className="text-yellow-400" /> {lang==='en'?'Pack Opener':'卡包商城'}</h2>
             
             <div className="flex items-center gap-3">
                 {(user && !user.isAnonymous && userProfile) ? (
