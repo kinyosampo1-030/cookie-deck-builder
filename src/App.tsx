@@ -80,22 +80,23 @@ const COOKIE_SKILLS = ["登場時", "一回合一次", "啟動", "在自己回�
 const CARD_BACK_URL = "https://static.wixstatic.com/media/2295bf_b9aee85e881243d99276b2f571927305~mv2.png";
 
 const UPDATE_NOTICE_CONFIG = {
-  enabled: true,                      // 總開關：false 可暫時停用自動彈窗
-  version: "2026-10-BS12",            // 每次正式推播新版本時更改此字串
-  badge: "Version",
-  title: "BS12 擴充包卡池更新！",
-  subtitle: "全新系列卡片與異圖版本已上架。",
-  targetSeries: "BS12",               // 點擊「篩選完整卡表」時自動套用的系列
-  featuredCardIds: [                  // 手動填寫 4~6 張主打卡片 ID
-    "BS12-074",
-    "BS12-092",
-    "BS12-112",
-    "BS12-053"
-  ],
+  enabled: true,                      // 開啟自動彈窗推播
+  version: "2026-12-06-UI",           // 換上新版本號，讓所有玩家都能看到本次更新
+  badge: "UI UPDATE",
+  title: "介面體驗與檢索模式升級！",
+  subtitle: "操作最佳化，組牌與牌組ICON更清楚。",
+  targetSeries: "",                   // 非卡池更新時留空，會自動隱藏「篩選系列」按鈕
+  targetSearch: "ST11",
+  featuredCardIds: [
+    "ST11-015",
+    "ST11-011",
+    "ST11-016",
+    "P-174"
+  ],                
   highlightNotes: [
-    "新增 BS12 全系列卡片",
-    "卡包商城同步上架 BS12 擴充包",
-    "圖鑑開放 BS12 收集成就！敬請嘗試！"
+    "1.新增 ST11 預組完整卡表",
+    "2.新增「圖片檢索模式」",
+    "3.「我的雲端牌組」圖示更清楚"
   ]
 };
 
@@ -2849,7 +2850,7 @@ export default function App() {
   };
   const [showFilters, setShowFilters] = useState(true); 
   const [viewMode, setViewMode] = useState(() => {
-      return typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'grid';
+      return typeof window !== 'undefined' && window.innerWidth < 768 ? 'image' : 'grid';
   });
   const hoverPreviewRef = useRef(null);
   const [hoveredCard, setHoveredCard] = useState(null);
