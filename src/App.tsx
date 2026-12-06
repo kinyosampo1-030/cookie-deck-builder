@@ -3933,50 +3933,128 @@ const handleExportCardData = () => {
              <div className="text-xs font-bold text-slate-500">
                 {lang === 'en' ? `Showing ${filteredCards.length} cards` : `共找到 ${filteredCards.length} 張卡片`}
              </div>
-             <div className="flex bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden p-0.5">
-                <button onClick={() => setViewMode('grid')} className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}><LayoutGrid size={16} /></button>
-                <button onClick={() => setViewMode('list')} className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}><List size={16} /></button>
+             <div className="flex bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden p-0.5 gap-0.5">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
+                  title={lang === 'en' ? 'Card Grid' : '卡片網格'}
+                >
+                  <LayoutGrid size={16} />
+                </button>
+                {/* 🌟 新增：第二順位「純圖片清單模式」 */}
+                <button
+                  onClick={() => setViewMode('image')}
+                  className={`p-1.5 rounded-md transition-colors ${viewMode === 'image' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
+                  title={lang === 'en' ? 'Image Only' : '純圖片模式'}
+                >
+                  <ImageIcon size={16} />
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
+                  title={lang === 'en' ? 'Compact List' : '精簡列表'}
+                >
+                  <List size={16} />
+                </button>
              </div>
           </div>
 
           {!isDataLoaded ? (
             <div className="flex flex-col items-center justify-center h-64 text-slate-500 gap-3">
                <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
-               <p className="font-bold text-sm">正在從雲端載入卡片資料... (可能需要一些時間)</p>
+               <p className="font-bold text-sm">正在從雲端載入卡片資料...</p>
             </div>
           ) : (
-             <div className={viewMode === 'grid' ? "grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3 pb-20" : "flex flex-col gap-2 pb-20"}>
+             <div
+                className={
+                  viewMode === 'grid'
+                    ? "grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3 pb-20"
+                    : viewMode === 'image'
+                    ? "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-3 pb-20"
+                    : "flex flex-col gap-2 pb-20"
+                }
+             >
                 {displayedCards.map(card => {
-                  // 🌟 在這裡決定要顯示的最終圖片
                   const displayImg = preferredArts[card.id] || card.imageUrl;
-                  
-                  return viewMode === 'grid' ? (
+                  const count = getCardCount(card.id);
+
+                  // 1. 卡片網格模式
+                  if (viewMode === 'grid') {
+                    return (
                       <CardItem 
                         key={card.id} 
                         card={card} 
                         onClick={addToDeck} 
                         onView={setViewingCard} 
-                        count={getCardCount(card.id)}
+                        count={count}
                         onEdit={isAdmin ? openEditModal : null}
                         onDelete={isAdmin ? handleDeleteCard : null}
                         onHoverStart={handleHoverStart}
                         onHoverMove={handleHoverMove}
                         onHoverEnd={handleHoverEnd}
                         lang={lang}
-                        preferredArt={preferredArts[card.id]} /* 🌟 關鍵：把偏好設定傳給網格卡片 */
+                        preferredArt={preferredArts[card.id]}
                       />
-                  ) : (
-                      /* 🌟 精簡版列表模式：也要換上異圖衣服 */
+                    );
+                  }
+
+                  // 2. 🌟 純圖片清單模式 (無任何屬性標籤，手機 3 列)
+                  if (viewMode === 'image') {
+                    return (
+                      <div
+                        key={card.id}
+                        onClick={() => setViewingCard(card)}
+                        onMouseEnter={(e) => handleHoverStart(card, e)}
+                        onMouseMove={handleHoverMove}
+                        onMouseLeave={handleHoverEnd}
+                        className="relative aspect-[3/4] rounded-lg overflow-hidden bg-slate-200 border border-slate-300 shadow-sm hover:shadow-md cursor-pointer group select-none"
+                      >
+                        {displayImg ? (
+                          <img
+                            src={displayImg}
+                            alt={card.name}
+                            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className={`w-full h-full p-2 flex flex-col justify-between ${getCardColorStyles(card.color)}`}>
+                            <span className="font-bold text-xs leading-tight line-clamp-3">{cName(card, lang)}</span>
+                            <span className="font-mono text-[10px] opacity-70">{card.id}</span>
+                          </div>
+                        )}
+
+                        {/* 已加入牌組的張數提示（僅在 > 0 時顯示） */}
+                        {count > 0 && (
+                          <div className="absolute top-1 right-1 bg-slate-900/90 text-white text-xs font-black w-6 h-6 rounded-full flex items-center justify-center shadow-md border-2 border-white z-10 pointer-events-none">
+                            {count}
+                          </div>
+                        )}
+
+                        {/* 右下角 [+] 快速加入牌組按鈕 */}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            addToDeck(card);
+                          }}
+                          className="absolute bottom-1.5 right-1.5 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center bg-blue-600/90 hover:bg-blue-500 text-white rounded-full shadow-lg border border-white/80 active:scale-90 transition-all z-20"
+                          title={lang === 'en' ? 'Add to Deck' : '加入牌組'}
+                        >
+                          <Plus size={16} strokeWidth={3} />
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  // 3. 精簡列表模式
+                  return (
                       <div key={card.id} className={`flex items-center justify-between p-2 bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition-shadow group ${card.isForbidden ? 'bg-red-50' : ''}`}>
                           <div className="flex items-center gap-3 overflow-hidden cursor-pointer flex-1" onClick={() => setViewingCard(card)}>
                               <div className="w-10 h-14 bg-slate-200 rounded overflow-hidden shrink-0 border border-slate-300 relative">
-                                  {/* 🌟 替換為 displayImg */}
                                   {displayImg ? <img src={displayImg} className="w-full h-full object-cover" alt="" loading="lazy" /> : <div className={`w-full h-full ${getCardColorStyles(card.color)}`}></div>}
                               </div>
                               <div className="flex flex-col truncate">
                                   <span className={`font-bold text-slate-800 text-sm md:text-base truncate ${card.isForbidden || card.isLimitOne ? 'text-red-700' : ''}`} title={lang === 'en' ? card.nameEn : card.name}>
                                       {cName(card, lang)}
-                                      {/* 🌟 在列表模式的卡名旁邊也加上小小的 ALT 提示 */}
                                       {(card.altArts && card.altArts.length > 0) && <span className="ml-1.5 text-[9px] bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-1 py-0.5 rounded font-bold relative -top-0.5 shadow-sm border border-indigo-400">ALT</span>}
                                   </span>
                                   <div className="flex items-center gap-1.5 text-[10px] md:text-xs text-slate-500 mt-0.5">
@@ -3988,17 +4066,17 @@ const handleExportCardData = () => {
                               </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0 ml-2 border-l border-slate-100 pl-2">
-                              {getCardCount(card.id) > 0 && <span className="bg-slate-800 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-inner">{getCardCount(card.id)}</span>}
+                              {count > 0 && <span className="bg-slate-800 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-inner">{count}</span>}
                               <button onClick={(e) => { e.stopPropagation(); addToDeck(card); }} className="w-8 h-8 flex items-center justify-center bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100 transition-colors active:scale-95 border border-blue-100"><Plus size={18} strokeWidth={3}/></button>
                           </div>
                       </div>
-                  )
+                  );
                 })}
                 
                 <div ref={loadMoreRef} className="col-span-full h-10 flex items-center justify-center text-slate-400 text-sm mt-4">
                     {displayedCards.length < filteredCards.length ? "載入更多..." : "已顯示所有卡片"}
                 </div>
-              </div>
+             </div>
           )}
         </div>
 
