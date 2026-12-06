@@ -3685,113 +3685,117 @@ const handleExportCardData = () => {
             `}
         >
              <div className="p-3 md:p-4 space-y-2 md:space-y-3">
-                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-2 xl:gap-4">
                     <div className="flex flex-col">
                         <h1 className="text-lg md:text-2xl font-black flex items-center gap-2 text-slate-800">
                             <Cloud className={isOffline ? "text-slate-400" : "text-blue-600"} size={24} />
                             Cookierun: Braverse Deck Builder
                         </h1>
-                        <p className="text-xs md:text-sm text-slate-500 font-bold ml-1 mt-1">
+                        <p className="text-xs md:text-sm text-slate-500 font-bold ml-1 mt-0.5 md:mt-1">
                             {lang === 'en' ? 'New Features: ' : '新功能：'}<span className="text-blue-600 font-black">{lang === 'en' ? 'Community' : 'BS12全卡表'}</span> {lang === 'en' ? ' & ' : '與 '} <span className="text-emerald-600 font-black">{lang === 'en' ? 'Mobile App' : '圖鑑系統'}</span>
                         </p>
                     </div>
                     
-                    <div className="flex flex-wrap items-center gap-2 md:gap-4">
-                        <button 
-                            onClick={() => setLang(l => l === 'zh' ? 'en' : 'zh')} 
-                            className="bg-slate-800 text-white px-3 py-1.5 md:px-3 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 shadow-md transition-all hover:bg-slate-700 active:scale-95 border border-slate-600"
-                            title={lang === 'zh' ? 'Switch to English' : '切換為繁體中文'}
-                        >
-                            <Languages size={16} className="text-yellow-400" />
-                            <span>文/A</span>
-                        </button>
-                        {(UPDATE_NOTICE_CONFIG.enabled || isAdmin) && (
+                    {/* 🌟 手機版橫向隱形捲動列（pt-3 預留空間，避免 HOT / NEW 標籤被裁切） */}
+                    <div 
+                        className="w-full xl:w-auto overflow-x-auto md:overflow-visible pt-3 pb-1 px-1 -mt-1 md:mt-0 md:p-0 [&::-webkit-scrollbar]:hidden"
+                        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                    >
+                        <div className="flex flex-nowrap md:flex-wrap items-center gap-2.5 md:gap-4 w-max md:w-auto">
                             <button 
-                                onClick={() => setShowUpdateModal(true)} 
-                                className="bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 md:px-3 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 border border-amber-300"
-                                title={lang === 'zh' ? '更新說明' : 'Latest Update'}
+                                onClick={() => setLang(l => l === 'zh' ? 'en' : 'zh')} 
+                                className="shrink-0 whitespace-nowrap bg-slate-800 text-white px-3 py-1.5 md:px-3 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 shadow-md transition-all hover:bg-slate-700 active:scale-95 border border-slate-600"
+                                title={lang === 'zh' ? 'Switch to English' : '切換為繁體中文'}
                             >
-                                <Sparkles size={16} className="text-amber-600" />
-                                <span>{lang === 'en' ? 'News' : '更新說明'}</span>
+                                <Languages size={16} className="text-yellow-400" />
+                                <span>文/A</span>
                             </button>
-                        )}
-                        {deferredPrompt && (
+
+                            {(UPDATE_NOTICE_CONFIG.enabled || isAdmin) && (
+                                <button 
+                                    onClick={() => setShowUpdateModal(true)} 
+                                    className="shrink-0 whitespace-nowrap bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 md:px-3 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 border border-amber-300"
+                                    title={lang === 'zh' ? '查看最新卡池更新說明' : 'View Latest Update'}
+                                >
+                                    <Sparkles size={16} className="text-amber-600" />
+                                    <span>{lang === 'en' ? 'News' : '更新說明'}</span>
+                                </button>
+                            )}
+
+                            {deferredPrompt && (
+                                <button 
+                                    onClick={handleInstallPWA} 
+                                    className="shrink-0 whitespace-nowrap relative bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-amber-950 px-3.5 py-2 md:px-4 md:py-2.5 rounded-xl text-xs md:text-sm font-black flex items-center gap-1.5 shadow-lg shadow-yellow-500/30 transition-transform active:scale-95 border border-yellow-300"
+                                >
+                                    <Download size={18} className="animate-bounce" /> 
+                                    <span className="tracking-wide">{lang==='en'?'Install App':'安裝 App'}</span>
+                                </button>
+                            )}
+
                             <button 
-                                onClick={handleInstallPWA} 
-                                className="relative bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-amber-950 px-4 py-2 md:py-2.5 rounded-xl text-sm font-black flex items-center gap-1.5 shadow-lg shadow-yellow-500/30 transition-transform active:scale-95 border border-yellow-300"
+                                onClick={() => setShowCommunityModal(true)} 
+                                className="shrink-0 whitespace-nowrap relative bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-4 py-2 md:px-5 md:py-2.5 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 md:gap-2 shadow-lg shadow-blue-500/40 transition-all hover:-translate-y-0.5 active:scale-95 border border-blue-400"
                             >
-                                <Download size={18} className="animate-bounce" /> 
-                                <span className="tracking-wide">{lang==='en'?'Install App':'安裝 App'}</span>
+                                <Globe size={18} className="animate-pulse md:w-5 md:h-5" /> 
+                                <span className="tracking-wide">{lang==='en'?'Community':'牌組廣場'}</span>
+                                <span className="absolute -top-2.5 -right-2 bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black animate-bounce shadow-md">HOT</span>
                             </button>
-                        )}
 
-                        <button 
-                            onClick={() => setShowCommunityModal(true)} 
-                            className="relative bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-lg shadow-blue-500/40 transition-all hover:-translate-y-0.5 active:scale-95 border border-blue-400"
-                        >
-                            <Globe size={20} className="animate-pulse" /> 
-                            <span className="tracking-wide">{lang==='en'?'Community':'牌組廣場'}</span>
-                            <span className="absolute -top-2.5 -right-2 bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black animate-bounce shadow-md">HOT</span>
-                        </button>
+                            {user && !user.isAnonymous && (
+                                <button 
+                                    onClick={() => setShowCollectionModal(true)} 
+                                    className="shrink-0 whitespace-nowrap relative bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-3.5 py-2 md:px-4 md:py-2.5 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-500/30 transition-transform active:scale-95 border border-indigo-400"
+                                >
+                                    <Star size={16} className="text-yellow-300 md:w-[18px] md:h-[18px]" /> 
+                                    <span className="tracking-wide">{lang==='en'?'Collection':'我的圖鑑'}</span>
+                                </button>
+                            )}
+                          
+                            {user && !user.isAnonymous ? (
+                                <button 
+                                    onClick={() => setShowProfileModal(true)} 
+                                    className="shrink-0 whitespace-nowrap flex items-center gap-2 bg-white hover:bg-slate-50 border-2 border-emerald-200 pl-1 pr-3 py-1 rounded-full text-slate-700 transition-all shadow-sm active:scale-95" 
+                                    title="點擊管理會員資料與登出"
+                                >
+                                    <div className="w-7 h-7 md:w-8 md:h-8 rounded-full overflow-hidden border-2 border-yellow-400 shadow-[0_0_10px_rgba(234,179,8,0.5)] flex-shrink-0 bg-slate-800 flex items-center justify-center">
+                                        {userProfile?.avatar ? (
+                                            <img src={userProfile.avatar} alt="Avatar" className="w-full h-full object-cover scale-[1.3] object-top" />
+                                        ) : (
+                                            <UserCog size={16} className="text-emerald-500"/>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-col items-start leading-none py-0.5">
+                                        <span className="text-xs font-bold truncate max-w-[100px]">{user.displayName || 'Set Name'}</span>
+                                        <span className="text-[9px] text-emerald-600 font-black mt-0.5">Logged In</span>
+                                    </div>
+                                </button>
+                            ) : (
+                                <button 
+                                    onClick={() => setShowLoginModal(true)} 
+                                    className="shrink-0 whitespace-nowrap relative bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white px-3.5 py-2 md:px-4 rounded-xl text-xs md:text-sm font-bold flex items-center gap-1.5 md:gap-2 shadow-lg transition-transform active:scale-95 ring-2 ring-green-300 ring-offset-1"
+                                >
+                                    <UserCog size={16} className="md:w-[18px] md:h-[18px]" /> 
+                                    <span className="tracking-wide">{lang==='en'?'Login':'註冊 / 登入'}</span>
+                                    <span className="absolute -top-2.5 -right-2 bg-yellow-400 text-yellow-900 text-[10px] px-2 py-0.5 rounded-full font-black shadow-md border border-yellow-200">NEW</span>
+                                </button>
+                            )}
 
-{user && !user.isAnonymous && (
-    <button 
-        onClick={() => setShowCollectionModal(true)} 
-        className="relative bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-4 py-2 md:py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-500/30 transition-transform active:scale-95 border border-indigo-400"
-    >
-        <Star size={18} className="text-yellow-300" /> 
-        <span className="tracking-wide">{lang==='en'?'Collection':'我的圖鑑'}</span>
-    </button>
-)}
-                      
-{user && !user.isAnonymous ? (
-                            <button 
-                                onClick={() => setShowProfileModal(true)} 
-                                className="flex items-center gap-2 bg-white hover:bg-slate-50 border-2 border-emerald-200 pl-1 pr-3 py-1 rounded-full text-slate-700 transition-all shadow-sm active:scale-95" 
-                                title="點擊管理會員資料與登出"
-                            >
-                                {/* 🌟 專屬大頭貼展示區 (替換原本的 UserCog) */}
-                                <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-yellow-400 shadow-[0_0_10px_rgba(234,179,8,0.5)] flex-shrink-0 bg-slate-800 flex items-center justify-center">
-                                    {userProfile?.avatar ? (
-                                        <img src={userProfile.avatar} alt="Avatar" className="w-full h-full object-cover scale-[1.3] object-top" />
-                                    ) : (
-                                        <UserCog size={18} className="text-emerald-500"/>
-                                    )}
+                            {isAdmin && (
+                                <div className="shrink-0 flex gap-2 border-l-2 border-slate-200 pl-3 items-center">
+                                    <button onClick={() => { setEditingCard(null); setShowAddModal(true); }} className="bg-slate-700 hover:bg-slate-800 text-white p-2 rounded-lg text-sm font-bold flex items-center gap-1 shadow transition-colors" title="新增卡片"><Plus size={18} /></button>
+                                    <button onClick={() => setShowBulkModal(true)} className="bg-slate-700 hover:bg-slate-800 text-white p-2 rounded-lg text-sm font-bold flex items-center gap-1 shadow transition-colors" title="匯入卡片"><FileJson size={18} /></button>
+                                    <button onClick={handleExportCardData} className="bg-emerald-600 hover:bg-emerald-700 text-white p-2 rounded-lg text-sm font-bold flex items-center gap-1 shadow transition-colors" title="下載精簡版資料 (翻譯專用)">
+                                        <Download size={18} />
+                                    </button>
                                 </div>
-                                
-                                <div className="flex flex-col items-start leading-none py-1">
-                                    <span className="text-xs font-bold truncate max-w-[100px]">{user.displayName || 'Set Name'}</span>
-                                    <span className="text-[9px] text-emerald-600 font-black mt-0.5">Logged In</span>
+                            )}
+
+                            {!isAdmin && user && user.isAnonymous && (
+                                <div className="shrink-0 hidden sm:flex items-center gap-1 text-slate-400 text-xs bg-slate-100 px-2 py-1 rounded ml-1 border border-slate-200">
+                                    <Lock size={12} /> {lang==='en'?'Guest':'訪客模式'}
                                 </div>
-                            </button>
-                        ) : (
-                            // 未登入的按鈕保持不變
-                            <button 
-                                onClick={() => setShowLoginModal(true)} 
-                                className="relative bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-lg transition-transform active:scale-95 ring-2 ring-green-300 ring-offset-1"
-                            >
-                                <UserCog size={18} /> 
-                                <span className="tracking-wide">{lang==='en'?'Login':'註冊 / 登入'}</span>
-                                <span className="absolute -top-2.5 -right-2 bg-yellow-400 text-yellow-900 text-[10px] px-2 py-0.5 rounded-full font-black shadow-md border border-yellow-200">NEW</span>
-                            </button>
-                        )}
-
-                        {isAdmin && (
-  <div className="flex gap-2 border-l-2 border-slate-200 pl-3 items-center">
-      <button onClick={() => { setEditingCard(null); setShowAddModal(true); }} className="bg-slate-700 hover:bg-slate-800 text-white p-2 rounded-lg text-sm font-bold flex items-center gap-1 shadow transition-colors" title="新增卡片"><Plus size={18} /></button>
-      <button onClick={() => setShowBulkModal(true)} className="bg-slate-700 hover:bg-slate-800 text-white p-2 rounded-lg text-sm font-bold flex items-center gap-1 shadow transition-colors" title="匯入卡片"><FileJson size={18} /></button>
-      
-      <button onClick={handleExportCardData} className="bg-emerald-600 hover:bg-emerald-700 text-white p-2 rounded-lg text-sm font-bold flex items-center gap-1 shadow transition-colors" title="下載精簡版資料 (翻譯專用)">
-          <Download size={18} />
-      </button>
-
-  </div>
-)}
-                        {!isAdmin && user && user.isAnonymous && (
-                            <div className="hidden sm:flex items-center gap-1 text-slate-400 text-xs bg-slate-100 px-2 py-1 rounded ml-1 border border-slate-200">
-                                <Lock size={12} /> {lang==='en'?'Guest':'訪客模式'}
-                            </div>
-                        )}
+                            )}
+                        </div>
                     </div>
                 </div>
                                 
