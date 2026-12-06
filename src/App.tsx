@@ -2849,9 +2849,11 @@ export default function App() {
     setToastMsg(`已為您篩選 ${UPDATE_NOTICE_CONFIG.targetSeries} 系列卡片！`);
   };
   const [showFilters, setShowFilters] = useState(true); 
-  const [viewMode, setViewMode] = useState(() => {
-      return typeof window !== 'undefined' && window.innerWidth < 768 ? 'image' : 'grid';
-  });
+const [viewMode, setViewMode] = useState(() => {
+  if (typeof window === 'undefined') return 'image';
+  const isMobileDevice = /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+  return (window.innerWidth < 768 || isMobileDevice) ? 'image' : 'grid';
+});
   const hoverPreviewRef = useRef(null);
   const [hoveredCard, setHoveredCard] = useState(null);
   
