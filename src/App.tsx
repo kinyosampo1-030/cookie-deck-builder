@@ -743,13 +743,15 @@ const DeckStorageModal = ({ userId, currentDeck, currentDeckName, allCards, onCl
   useEffect(() => { fetchDecks(); }, [fetchDecks]);
 
   // 🌟 即時偵測輸入的名稱是否會「覆蓋」現有牌組
-  const matchingDeck = useMemo(() => {
-      const MAX_CLOUD_DECKS = 20;
-      const isLimitReached = decks.length >= MAX_CLOUD_DECKS;
+const matchingDeck = useMemo(() => {
       const trimmed = saveName.trim();
       if (!trimmed) return null;
-      return decks.find(d => d.name.trim() === trimmed) || null;
+      return decks.find(d => (d.name || "").trim() === trimmed) || null;
   }, [decks, saveName]);
+
+  // 🌟 雲端牌組儲存上限設定（必須放在 useMemo 外面，整個元件才讀得到）
+  const MAX_CLOUD_DECKS = 20;
+  const isLimitReached = decks.length >= MAX_CLOUD_DECKS;
 
   // 組合目前牌組的儲存資料
   const buildDeckPayload = (targetName, coverId, editCount) => {
@@ -4085,7 +4087,7 @@ const handleExportCardData = () => {
                                 </label>
 
                                 <label className="flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105 active:scale-95 shrink-0">
-                                    <input type="checkbox" className="hidden peer" checked={filters.showFlip} onChange={(e) => setFilters({ ...filters, showFlip: e.target.checked })} />
+                                    <input type="checkbox" className="hidden peer" checked={filters.showFlip} onChange={(e) => setFilters({ ...filters, showFlip: e.target.checked, showNonFlip: false })} />
                                     <span className="flex items-center gap-1.5 text-xs md:text-sm bg-slate-200 text-slate-700 px-3 py-1.5 md:px-4 md:py-2 rounded-lg border border-slate-300 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:ring-2 peer-checked:ring-slate-500 opacity-70 peer-checked:opacity-100 font-bold tracking-wider shadow-sm transition-all">
                                       <RotateCw size={16} className="w-3 h-3 md:w-4 md:h-4" /> FLIP
                                     </span>
