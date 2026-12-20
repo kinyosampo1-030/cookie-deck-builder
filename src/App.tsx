@@ -70,9 +70,9 @@ const CARD_TYPES = { COOKIE: "餅乾卡", ITEM: "道具卡", TRAP: "陷阱卡", 
 const CARD_COLORS = { RED: "紅色", YELLOW: "黃色", GREEN: "綠色", BLUE: "藍色", PURPLE: "紫色", BLACK: "黑色", COLORLESS: "無色" };
 const CARD_LEVELS = { LV1: "LV.1", LV2: "LV.2", LV3: "LV.3", LV5: "LV.5" };
 // 包含 BS10
-const CARD_SERIES_OPTIONS = ["ST", "BS1", "BS2", "BS3", "BS4", "BS5", "BS6", "BS7", "BS8", "BS9", "BS10", "BS11", "BS12", "P"];
+const CARD_SERIES_OPTIONS = ["ST", "BS1", "BS2", "BS3", "BS4", "BS5", "BS6", "BS7", "BS8", "BS9", "BS10", "BS11", "BS12", "BS13", "P"];
 
-const CARD_RARITIES = { C: "C (Common)", R: "R (Rare)", SR: "SR (Super Rare)", UR: "UR (Ultra Rare)", EXR: "EXR (Extra Rare)" };
+const CARD_RARITIES = { C: "C (Common)", R: "R (Rare)", SR: "SR (Super Rare)", UR: "UR (Ultra Rare)"};
 
 // 🌟 餅乾技能標籤清單
 const COOKIE_SKILLS = ["登場時", "一回合一次", "啟動", "在自己回合中","回合結束時", "暈倒時", "阻擋", "被動效果", "無技能", "純白板"];
@@ -81,22 +81,22 @@ const CARD_BACK_URL = "https://static.wixstatic.com/media/2295bf_b9aee85e881243d
 
 const UPDATE_NOTICE_CONFIG = {
   enabled: true,                      // 開啟自動彈窗推播
-  version: "2026-12-06-UI",           // 換上新版本號，讓所有玩家都能看到本次更新
-  badge: "UI UPDATE",
-  title: "介面體驗與檢索模式升級！",
-  subtitle: "操作最佳化，組牌與牌組ICON更清楚。",
+  version: "2026-12-20-UI",           // 換上新版本號，讓所有玩家都能看到本次更新
+  badge: "POOL UPDATE",
+  title: "BS13《靈器傳說》正式上線！",
+  subtitle: "趕快來蒐集全圖鑑吧！。",
   targetSeries: "",                   // 非卡池更新時留空，會自動隱藏「篩選系列」按鈕
-  targetSearch: "ST11",
+  targetSearch: "BS13",
   featuredCardIds: [
-    "ST11-015",
-    "ST11-011",
-    "ST11-016",
-    "P-174"
+    "BS13-038",
+    "BS13-056",
+    "P-191",
+    "P-184"
   ],                
   highlightNotes: [
-    "1.新增 ST11 預組完整卡表",
-    "2.新增「圖片檢索模式」",
-    "3.「我的雲端牌組」圖示更清楚"
+    "1.新增 BS13 +P卡完整卡表",
+    "2.新增 BS13 圖鑑/抽卡",
+    "3.新增 非FLIP 篩選按鈕"
   ]
 };
 
@@ -1396,7 +1396,12 @@ const AddCardModal = ({ onClose, onAdd, isProcessing, initialData }) => {
   });
   const [previewUrl, setPreviewUrl] = useState(null);
   
-  const editorSeriesOptions = useMemo(() => { const stSeries = Array.from({ length: 15 }, (_, i) => `ST${i + 1}`); const bsSeries = ["BS1", "BS2", "BS3", "BS4", "BS5", "BS6", "BS7", "BS8", "BS9", "BS10", "BS11", "BS12", "P"]; const other = ["P"]; return [...stSeries, ...bsSeries, ...other]; }, []);
+  const editorSeriesOptions = useMemo(() => {
+    const stSeries = Array.from({ length: 15 }, (_, i) => `ST${i + 1}`);
+    const bsSeries = ["BS1", "BS2", "BS3", "BS4", "BS5", "BS6", "BS7", "BS8", "BS9", "BS10", "BS11", "BS12", "BS13"];
+    const other = ["P"];
+    return [...stSeries, ...bsSeries, ...other];
+  }, []);
   
   useEffect(() => {
     if (initialData) {
@@ -1698,11 +1703,15 @@ const DrawTestModal = ({ deck, onClose, lang }) => {
 };
 
 const PackOpenerModal = ({ allCards, onClose, lang, user, userProfile, handleClaimDaily, processPackToCollection, isAdmin }) => {
-  const [selectedSeries, setSelectedSeries] = useState("BS12");
+  const [selectedSeries, setSelectedSeries] = useState("BS13");
   const [openedCards, setOpenedCards] = useState([]);
   const [flippedIndices, setFlippedIndices] = useState({});
   const [isOpening, setIsOpening] = useState(false); 
-  const availableSeries = useMemo(() => Array.from(new Set(allCards.filter(c => !c.series.startsWith('ST') && c.series !== 'P').map(c => c.series))).sort(), [allCards]);
+  const availableSeries = useMemo(
+    () => Array.from(new Set(allCards.filter(c => !c.series.startsWith('ST') && c.series !== 'P').map(c => c.series)))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [allCards]
+  );
   
   const [packCount, setPackCount] = useState(0);
   const [sessionStats, setSessionStats] = useState({ R: 0, SR: 0, UR: 0, ALT: 0, DUST: 0 });
@@ -1719,21 +1728,28 @@ const PackOpenerModal = ({ allCards, onClose, lang, user, userProfile, handleCla
       "PREMIUM_ALT": {
           name: "🌟 全明星異圖包",
           desc: "100% 必中1張異圖！異圖機率*2倍！",
-          img: "https://static.wixstatic.com/media/2295bf_99c31fa099644a62b708546e61280b5a~mv2.jpg", // 暫時用金光閃閃的圖片代替
+          img: "https://static.wixstatic.com/media/2295bf_99c31fa099644a62b708546e61280b5a~mv2.jpg", 
           color: "from-amber-400 to-yellow-600",
           glow: "shadow-[0_0_50px_rgba(251,191,36,0.5)]"
+      },
+      "BS13": {
+          name: "BS13 擴充包",
+          desc: "靈器傳說",
+          img: "https://static.wixstatic.com/media/2295bf_a2327ef18a9c477a951c31cb12554681~mv2.png", 
+          color: "from-yellow-400 via-amber-400 to-amber-600",
+          glow: "shadow-[0_0_30px_rgba(245,158,11,0.45)]"
       },
       "BS12": {
           name: "BS12 擴充包",
           desc: "偶像雲集的音樂派對",
-          img: "https://static.wixstatic.com/media/2295bf_37b8bd6f2bc74554a4b85f917593f817~mv2.jpg", // 暫時代替
-          color: "from-blue-500 to-indigo-600",
+          img: "https://static.wixstatic.com/media/2295bf_37b8bd6f2bc74554a4b85f917593f817~mv2.jpg", 
+          color: "from-amber-500 to-yellow-700",
           glow: "shadow-[0_0_30px_rgba(99,102,241,0.3)]"
       },
       "BS11": {
           name: "BS11 擴充包",
           desc: "暗黑魔女餅乾之戰",
-          img: "https://static.wixstatic.com/media/2295bf_ed378e318f5e4a699badf33a8b2fe6fa~mv2.jpg", // 暫時代替
+          img: "https://static.wixstatic.com/media/2295bf_ed378e318f5e4a699badf33a8b2fe6fa~mv2.jpg", 
           color: "from-emerald-500 to-teal-600",
           glow: "shadow-[0_0_30px_rgba(20,184,166,0.3)]"
       }
@@ -1749,8 +1765,8 @@ const PackOpenerModal = ({ allCards, onClose, lang, user, userProfile, handleCla
 
   const packCost = useMemo(() => {
       if (selectedSeries === "PREMIUM_ALT") return 200; 
-      if (selectedSeries === "ALL" || selectedSeries === "BS11" || selectedSeries === "BS12") return 50;
-      if (["BS6", "BS7", "BS8", "BS9", "BS10"].includes(selectedSeries)) return 40;
+      if (selectedSeries === "ALL" || selectedSeries === "BS13") return 50;
+      if (["BS8", "BS9", "BS10", "BS11", "BS12"].includes(selectedSeries)) return 40;
       return 25; 
   }, [selectedSeries]);
 
@@ -1991,9 +2007,16 @@ const PackOpenerModal = ({ allCards, onClose, lang, user, userProfile, handleCla
             <div className="flex flex-wrap gap-4 justify-center items-center">
               <select className="bg-slate-700 text-white border border-slate-600 rounded-lg px-6 py-2.5 outline-none font-bold shadow-sm focus:ring-2 focus:ring-blue-500 text-center" value={selectedSeries} onChange={(e) => setSelectedSeries(e.target.value)} disabled={isOpening}>
                 <option value="PREMIUM_ALT" className="text-amber-400 font-black">🌟 全餅乾異圖包 (200餅乾幣)</option>
-                <option value="BS12">BS12 擴充包 (50餅乾幣)</option>
-                <option value="BS11">BS11 擴充包 (50餅乾幣)</option>
-                {availableSeries.filter(s => s !== 'BS11' && s !== 'BS12').map(s => (<option key={s} value={s} disabled className="text-slate-400">{s} (異圖建檔中，暫未開放)</option>))}
+                <option value="BS13">BS13 擴充包 (50餅乾幣)</option>
+                <option value="BS12">BS12 擴充包 (40餅乾幣)</option>
+                <option value="BS11">BS11 擴充包 (40餅乾幣)</option>
+                {availableSeries
+                  .filter(s => !['BS11', 'BS12', 'BS13'].includes(s))
+                  .map(s => (
+                    <option key={s} value={s} disabled className="text-slate-400">
+                      {s} (異圖建檔中，暫未開放)
+                    </option>
+                  ))}
               </select>
             </div>
             <label className="flex items-center gap-2 cursor-pointer text-slate-500 hover:text-red-400 transition-colors text-xs font-bold mt-1 select-none">
@@ -2078,7 +2101,7 @@ const PackOpenerModal = ({ allCards, onClose, lang, user, userProfile, handleCla
 };
 
 const CollectionModal = ({ allCards, onClose, lang, userProfile, handleCraftCard, handleSetAvatar, user }) => {
-  const [selectedSeries, setSelectedSeries] = useState("BS11");
+  const [selectedSeries, setSelectedSeries] = useState("BS13");
   const [selectedCard, setSelectedCard] = useState(null); 
   const [isCrafting, setIsCrafting] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false); 
@@ -2095,7 +2118,11 @@ const CollectionModal = ({ allCards, onClose, lang, userProfile, handleCraftCard
       { percent: 100, reward: 600, title: "超凡入聖" }
   ], []);
 
-const availableSeries = useMemo(() => Array.from(new Set(allCards.filter(c => !c.series.startsWith('ST') && c.series !== 'P').map(c => c.series))).sort(), [allCards]);
+const availableSeries = useMemo(
+    () => Array.from(new Set(allCards.filter(c => !c.series.startsWith('ST') && c.series !== 'P').map(c => c.series)))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [allCards]
+  );
 
   const expandedSeriesCards = useMemo(() => {
       const expanded = [];
@@ -2548,13 +2575,15 @@ const UpdateNoticeModal = ({ config, allCards, onClose, onDismissWeek, onFilterS
 
           {/* 快捷導流按鈕 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            {config.targetSeries && (
+            {(config.targetSeries || config.targetSearch) && (
               <button
                 onClick={onFilterSeries}
                 className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
               >
-                <Filter size={16} />
-                {lang === 'en' ? `Filter ${config.targetSeries} Cards` : `立即篩選 ${config.targetSeries} 完整卡表`}
+                <Search size={16} />
+                {lang === 'en'
+                  ? `Search ${config.targetSearch || config.targetSeries} Cards`
+                  : `立即搜尋 ${config.targetSearch || config.targetSeries} 完整卡表`}
               </button>
             )}
             <button
@@ -2562,7 +2591,9 @@ const UpdateNoticeModal = ({ config, allCards, onClose, onDismissWeek, onFilterS
               className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
             >
               <PackageOpen size={16} />
-              {lang === 'en' ? 'Go to Pack Shop' : '前往卡包商城試手氣'}
+              {lang === 'en'
+                ? `Open ${config.targetSearch || config.targetSeries || ''} Packs`
+                : `前往 ${config.targetSearch || config.targetSeries || ''} 卡包商城試手氣`}
             </button>
           </div>
         </div>
@@ -2753,7 +2784,7 @@ export default function App() {
   const [filters, setFilters] = useState({
     search: "", type: "ALL", color: "ALL", level: "ALL", series: "ALL", rarity: "ALL", levelOrRarity: "ALL",
     skills: [], 
-    showExtra: false, showFlip: false, showAncient: false, showDragon: false, showBeast: false, showSoulJam: false, showArena: false, showAltArt: false // 🌟 新增 showAltArt
+    showExtra: false, showFlip: false, showNonFlip: false, showAncient: false, showDragon: false, showBeast: false, showSoulJam: false, showArena: false, showAltArt: false
   });
 
   const handleAdminCreateCode = async () => {
@@ -2838,15 +2869,22 @@ export default function App() {
 
   // 🌟 一鍵跳轉並篩選本次更新系列
   const handleJumpToUpdateSeries = () => {
+    const targetSearch = UPDATE_NOTICE_CONFIG.targetSearch || "";
+    const targetSeries = UPDATE_NOTICE_CONFIG.targetSeries || "ALL";
+
     setFilters({
-      search: "", type: "ALL", color: "ALL", level: "ALL",
-      series: UPDATE_NOTICE_CONFIG.targetSeries || "ALL",
+      search: targetSearch,
+      type: "ALL", color: "ALL", level: "ALL",
+      series: targetSeries,
       rarity: "ALL", levelOrRarity: "ALL", skills: [],
-      showExtra: false, showFlip: false, showAncient: false, showDragon: false,
+      showExtra: false, showFlip: false, showNonFlip: false, showAncient: false, showDragon: false,
       showBeast: false, showSoulJam: false, showArena: false, showAltArt: false
     });
+    setShowFilters(true);
     setShowUpdateModal(false);
-    setToastMsg(`已為您篩選 ${UPDATE_NOTICE_CONFIG.targetSeries} 系列卡片！`);
+
+    const label = targetSearch || UPDATE_NOTICE_CONFIG.targetSeries;
+    setToastMsg(`已為您搜尋 ${label} 相關卡片！`);
   };
   const [showFilters, setShowFilters] = useState(true); 
 const [viewMode, setViewMode] = useState(() => {
@@ -3436,6 +3474,7 @@ const handleExportCardData = () => {
 
         const matchExtra = filters.showExtra ? card.isExtra : true;
         const matchFlip = filters.showFlip ? card.isFlip : true;
+        const matchNonFlip = filters.showNonFlip ? !card.isFlip : true;
         const matchAncient = filters.showAncient ? card.isAncient : true;
         const matchDragon = filters.showDragon ? card.isDragon : true;
         const matchBeast = filters.showBeast ? card.isBeast : true;
@@ -3452,6 +3491,7 @@ const handleExportCardData = () => {
           matchSkills &&
           matchExtra &&
           matchFlip &&
+          matchNonFlip &&
           matchAncient &&
           matchDragon &&
           matchBeast &&
@@ -3658,6 +3698,16 @@ const handleExportCardData = () => {
       {showPackOpenerModal && <PackOpenerModal allCards={allCards} onClose={() => setShowPackOpenerModal(false)} lang={lang} user={user} userProfile={userProfile} handleClaimDaily={handleClaimDaily} processPackToCollection={processPackToCollection} />}
 
       {showCollectionModal && <CollectionModal allCards={allCards} onClose={() => setShowCollectionModal(false)} lang={lang} userProfile={userProfile} handleCraftCard={handleCraftCard} handleSetAvatar={handleSetAvatar} user={user} />}
+
+      {showProfileModal && (
+        <ProfileModal
+          user={user}
+          onClose={() => setShowProfileModal(false)}
+          onUpdateProfile={handleUpdateProfile}
+          onLogout={handleLogout}
+          lang={lang}
+        />
+      )}
       
       {showUpdateModal && (
         <UpdateNoticeModal
@@ -3695,7 +3745,7 @@ const handleExportCardData = () => {
                             Cookierun: Braverse Deck Builder
                         </h1>
                         <p className="text-xs md:text-sm text-slate-500 font-bold ml-1 mt-0.5 md:mt-1">
-                            {lang === 'en' ? 'New Features: ' : '新功能：'}<span className="text-blue-600 font-black">{lang === 'en' ? 'Community' : 'BS12全卡表'}</span> {lang === 'en' ? ' & ' : '與 '} <span className="text-emerald-600 font-black">{lang === 'en' ? 'Mobile App' : '圖鑑系統'}</span>
+                            {lang === 'en' ? 'New Features: ' : '新功能：'}<span className="text-blue-600 font-black">{lang === 'en' ? 'Community' : 'BS13全卡表'}</span> {lang === 'en' ? ' & ' : '與 '} <span className="text-emerald-600 font-black">{lang === 'en' ? 'Mobile App' : '非FLIP按鈕'}</span>
                         </p>
                     </div>
                     
@@ -3868,6 +3918,18 @@ const handleExportCardData = () => {
                                     <input type="checkbox" className="hidden peer" checked={filters.showFlip} onChange={(e) => setFilters({ ...filters, showFlip: e.target.checked })} />
                                     <span className="flex items-center gap-1.5 text-xs md:text-sm bg-slate-200 text-slate-700 px-3 py-1.5 md:px-4 md:py-2 rounded-lg border border-slate-300 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:ring-2 peer-checked:ring-slate-500 opacity-70 peer-checked:opacity-100 font-bold tracking-wider shadow-sm transition-all">
                                       <RotateCw size={16} className="w-3 h-3 md:w-4 md:h-4" /> FLIP
+                                    </span>
+                                </label>
+
+                                <label className="flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105 active:scale-95 shrink-0">
+                                    <input
+                                      type="checkbox"
+                                      className="hidden peer"
+                                      checked={filters.showNonFlip}
+                                      onChange={(e) => setFilters({ ...filters, showNonFlip: e.target.checked, showFlip: false })}
+                                    />
+                                    <span className="flex items-center gap-1.5 text-xs md:text-sm bg-teal-100 text-teal-900 px-3 py-1.5 md:px-4 md:py-2 rounded-lg border border-teal-300 peer-checked:bg-teal-700 peer-checked:text-white peer-checked:ring-2 peer-checked:ring-teal-500 opacity-70 peer-checked:opacity-100 font-bold tracking-wider shadow-sm transition-all">
+                                      <Ban size={16} className="w-3 h-3 md:w-4 md:h-4" /> {lang === 'en' ? 'Non-FLIP' : '非 FLIP'}
                                     </span>
                                 </label>
 
