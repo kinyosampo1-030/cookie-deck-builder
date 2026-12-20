@@ -1553,7 +1553,87 @@ const AddCardModal = ({ onClose, onAdd, isProcessing, initialData }) => {
     </div>
   );
 };
+const HoloCard3D = ({ children, isHolo = false }) => {
+  const cardRef = useRef(null);
+  const [style, setStyle] = useState({
+    rx: 0,
+    ry: 0,
+    gx: 50,
+    gy: 50,
+    active: false
+  });
 
+  const handleMove = (clientX, clientY) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = (clientX - rect.left) / rect.width;   // 0 ~ 1
+    const y = (clientY - rect.top) / rect.height;   // 0 ~ 1
+
+    const ry = (x - 0.5) * 26;   // 左右最大傾斜 ±13 度
+    const rx = (0.5 - y) * 26;   // 上下最大傾斜 ±13 度
+    setStyle({
+      rx,
+      ry,
+      gx: Math.round(x * 100),
+      gy: Math.round(y * 100),
+      active: true
+    });
+  };
+
+  const handleReset = () => {
+    setStyle({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      onMouseMove={(e) => handleMove(e.clientX, e.clientY)}
+      onMouseLeave={handleReset}
+      onTouchMove={(e) => {
+        if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+      }}
+      onTouchEnd={handleReset}
+      className="perspective-1000 select-none"
+      style={{ touchAction: 'pan-y' }}
+    >
+      <div
+        className="relative rounded-xl overflow-hidden shadow-2xl"
+        style={{
+          transform: `rotateX(${style.rx}deg) rotateY(${style.ry}deg) scale(${style.active ? 1.03 : 1})`,
+          transition: style.active ? 'transform 0.08s ease-out' : 'transform 0.45s cubic-bezier(0.23, 1, 0.32, 1)',
+          transformStyle: 'preserve-3d'
+        }}
+      >
+        {children}
+
+        {/* 異圖專屬：隨傾斜角度流動的彩虹雷射反光層 */}
+        {isHolo && (
+          <div
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+            style={{
+              opacity: style.active ? 0.65 : 0.18,
+              background: `linear-gradient(${115 + style.ry * 3}deg, transparent 15%, rgba(255, 220, 100, 0.45) 35%, rgba(255, 110, 199, 0.45) 50%, rgba(100, 220, 255, 0.45) 65%, transparent 85%)`,
+              backgroundSize: '200% 200%',
+              backgroundPosition: `${style.gx}% ${style.gy}%`,
+              mixBlendMode: 'color-dodge'
+            }}
+          />
+        )}
+
+        {/* 物理點光源高光（模擬燈光打在卡面上的亮點） */}
+        <div
+          className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+          style={{
+            opacity: style.active ? (isHolo ? 0.55 : 0.3) : 0,
+            background: `radial-gradient(circle at ${style.gx}% ${style.gy}%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.2) 30%, transparent 65%)`,
+            mixBlendMode: 'overlay'
+          }}
+        />
+      </div>
+    </div>
+  );
+};
 const CardDetailModal = ({ card, onClose, lang, preferredArt, onSetPreferredArt }) => {
   if (!card) return null;
   
@@ -1576,7 +1656,7 @@ const CardDetailModal = ({ card, onClose, lang, preferredArt, onSetPreferredArt 
   const currentDisplayObj = allImages.length > 0 ? allImages[currentIndex] : null;
   const currentDisplayUrl = currentDisplayObj ? currentDisplayObj.url : null;
   const isCurrentPreferred = currentDisplayUrl === (preferredArt || card.imageUrl);
-
+  const isViewingAltArt = Boolean(currentDisplayObj && currentDisplayObj.label !== '預設版本' && currentDisplayObj.label !== 'Default');
   return (
     // 🌟 外層遮罩維持固定
     <div className="fixed inset-0 bg-black/80 z-[110] flex items-center justify-center p-4 md:p-6" onClick={onClose}>
@@ -1596,10 +1676,15 @@ const CardDetailModal = ({ card, onClose, lang, preferredArt, onSetPreferredArt 
         {currentDisplayUrl ? (
           // 🌟 加上 shrink-0 確保圖片區塊不被壓扁
           <div className="relative shrink-0">
-             {/* 稍微調低 max-h 確保畫廊能在首屏露出一點點，暗示玩家可以往下滑 */}
-             <img src={currentDisplayUrl} alt={card.name} className="w-full h-auto rounded-xl shadow-2xl object-contain max-h-[65vh] mx-auto" />
+             <HoloCard3D isHolo={isViewingAltArt}>
+               <img
+                 src={currentDisplayUrl}
+                 alt={card.name}
+                 className="w-full h-auto rounded-xl object-contain max-h-[65vh] mx-auto block"
+               />
+             </HoloCard3D>
              
-             <div className="absolute top-2 left-2 bg-black/70 backdrop-blur-sm text-white px-3 py-1 rounded-full text-xs font-bold border border-white/20 shadow-lg">
+             <div className="absolute top-2 left-2 bg-black/70 backdrop-blur-sm text-white px-3 py-1 rounded-full text-xs font-bold border border-white/20 shadow-lg pointer-events-none z-10">
                  {currentDisplayObj.label}
              </div>
 
@@ -1940,17 +2025,54 @@ const PackOpenerModal = ({ allCards, onClose, lang, user, userProfile, handleCla
   const handleCloseModal = () => { if (packCount > 0 && !showSummary) setShowSummary(true); else onClose(); };
 
   const renderCard = (card, index) => {
-      const isFlipped = flippedIndices[index]; const isUpgraded = card.isUpgraded;
-      const wrapperClass = (isUpgraded && isFlipped) ? "scale-[1.05] z-30" : "z-10 hover:scale-105";
-      const frontGlowClass = isUpgraded ? `border-4 border-yellow-400 shadow-[0_0_40px_rgba(234,179,8,1)] ${isFlipped ? 'animate-pulse' : ''}` : "border-2 border-slate-200 shadow-xl";
+      const isFlipped = flippedIndices[index];
+      const isUpgraded = card.isUpgraded;
+      const wrapperClass = (isUpgraded && isFlipped) ? "scale-[1.06] z-30" : "z-10 hover:scale-105";
+      const frontGlowClass = isUpgraded
+          ? "border-4 border-yellow-400 shadow-[0_0_40px_rgba(234,179,8,0.95)]"
+          : "border-2 border-slate-200 shadow-xl";
 
       return (
-        <div key={index} onClick={() => setFlippedIndices(p => ({ ...p, [index]: true }))} className={`w-[30vw] h-[40vw] md:w-48 md:h-64 relative flex-shrink-0 animate-in zoom-in duration-500 transition-transform cursor-pointer ${wrapperClass}`}>
-            <div className={`absolute inset-0 rounded-lg overflow-hidden transition-all duration-500 ease-out border-2 border-slate-600 shadow-xl ${isFlipped ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'}`}><img src={CARD_BACK_URL} className="w-full h-full object-cover" alt="Card Back" /></div>
-            <div className={`absolute inset-0 rounded-lg bg-white transition-all duration-500 ease-out ${isFlipped ? 'opacity-100 scale-100' : 'opacity-0 scale-110 pointer-events-none'} ${frontGlowClass}`}>
-                {card.pulledArt ? (<img src={card.pulledArt} className="w-full h-full object-cover rounded-lg" alt={card.name} />) : (<div className={`w-full h-full p-2 flex flex-col justify-between rounded-lg ${getCardColorStyles(card.color)}`}><span className="font-bold text-sm leading-tight line-clamp-3">{cName(card, lang)}</span><span className="font-mono text-xs">{card.id}</span></div>)}
-                {card.pulledBadge && card.pulledBadge !== 'C' && (<div className={`absolute top-1 right-1 text-[10px] font-bold px-1.5 py-0.5 rounded shadow border tracking-wider transition-all z-10 ${isUpgraded ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-yellow-600 text-white border-yellow-300 font-black scale-110 shadow-lg shadow-orange-500/40' : getRarityStyle(card.pulledBadge)}`}>{card.pulledBadge}</div>)}
+        <div
+          key={index}
+          onClick={() => setFlippedIndices(p => ({ ...p, [index]: true }))}
+          className={`w-[30vw] h-[40vw] md:w-48 md:h-64 relative flex-shrink-0 perspective-1000 animate-in zoom-in duration-500 transition-transform cursor-pointer ${wrapperClass}`}
+        >
+          {/* 🌟 真正執行 3D 翻轉的內層容器 */}
+          <div className={`w-full h-full relative transform-style-3d transition-transform duration-700 ease-out ${isFlipped ? 'rotate-y-180' : ''}`}>
+            
+            {/* 卡背面 */}
+            <div className="absolute inset-0 backface-hidden rounded-lg overflow-hidden border-2 border-slate-600 shadow-xl">
+              <img src={CARD_BACK_URL} className="w-full h-full object-cover" alt="Card Back" />
             </div>
+
+            {/* 卡正面（預先轉 180 度藏在背面） */}
+            <div className={`absolute inset-0 backface-hidden rotate-y-180 rounded-lg overflow-hidden bg-white ${frontGlowClass}`}>
+              {card.pulledArt ? (
+                <img src={card.pulledArt} className="w-full h-full object-cover" alt={card.name} />
+              ) : (
+                <div className={`w-full h-full p-2 flex flex-col justify-between ${getCardColorStyles(card.color)}`}>
+                  <span className="font-bold text-sm leading-tight line-clamp-3">{cName(card, lang)}</span>
+                  <span className="font-mono text-xs">{card.id}</span>
+                </div>
+              )}
+
+              {/* 🌟 異圖專屬：翻開後的動態雷射掃光 */}
+              {isUpgraded && isFlipped && (
+                <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-lg">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/35 to-transparent w-1/2 h-full animate-holo-sweep mix-blend-overlay" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-amber-300/20 via-pink-400/15 to-cyan-300/20 mix-blend-color-dodge" />
+                </div>
+              )}
+
+              {card.pulledBadge && card.pulledBadge !== 'C' && (
+                <div className={`absolute top-1 right-1 text-[10px] font-bold px-1.5 py-0.5 rounded shadow border tracking-wider z-10 ${isUpgraded ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-yellow-600 text-white border-yellow-300 font-black scale-110 shadow-lg shadow-orange-500/40' : getRarityStyle(card.pulledBadge)}`}>
+                  {card.pulledBadge}
+                </div>
+              )}
+            </div>
+
+          </div>
         </div>
       );
   };
@@ -3612,6 +3734,29 @@ const handleExportCardData = () => {
 
   return (
     <div className="flex w-full fixed inset-0 print:static print:h-auto print:overflow-visible print:bg-white flex-col md:flex-row bg-slate-50 overflow-hidden font-sans text-slate-900 overscroll-contain h-[100dvh]">
+      {/* 🌟 全域 3D 翻牌與異圖雷射光澤樣式 */}
+      <style>{`
+        .perspective-1000 {
+          perspective: 1000px;
+        }
+        .transform-style-3d {
+          transform-style: preserve-3d;
+        }
+        .backface-hidden {
+          backface-visibility: hidden;
+          -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+          transform: rotateY(180deg);
+        }
+        @keyframes holo-sweep {
+          0% { transform: translateX(-150%) skewX(-25deg); }
+          50%, 100% { transform: translateX(250%) skewX(-25deg); }
+        }
+        .animate-holo-sweep {
+          animation: holo-sweep 3.2s ease-in-out infinite;
+        }
+      `}</style>
       {/* 🌟 電腦版懸停預覽 (Hover Preview) */}
       {hoveredCard && (
         <div
