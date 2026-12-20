@@ -744,6 +744,8 @@ const DeckStorageModal = ({ userId, currentDeck, currentDeckName, allCards, onCl
 
   // 🌟 即時偵測輸入的名稱是否會「覆蓋」現有牌組
   const matchingDeck = useMemo(() => {
+      const MAX_CLOUD_DECKS = 20;
+      const isLimitReached = decks.length >= MAX_CLOUD_DECKS;
       const trimmed = saveName.trim();
       if (!trimmed) return null;
       return decks.find(d => d.name.trim() === trimmed) || null;
@@ -770,6 +772,16 @@ const DeckStorageModal = ({ userId, currentDeck, currentDeckName, allCards, onCl
   const handleSave = async () => {
     const trimmedName = saveName.trim();
     if (!trimmedName) return alert(lang === 'en' ? "Enter Name" : "請輸入牌組名稱");
+
+    // 🌟 若非覆蓋現有牌組，且已達 20 套上限，則阻擋新增
+    if (!matchingDeck && isLimitReached) {
+        return alert(
+            lang === 'en'
+                ? `Cloud deck limit reached (${MAX_CLOUD_DECKS}). Please overwrite or delete an existing deck.`
+                : `已達雲端牌組儲存上限（${MAX_CLOUD_DECKS} 套）！\n請先刪除舊牌組，或使用「覆蓋」功能更新現有牌組。`
+        );
+    }
+
     setIsSaving(true);
     try {
         if (matchingDeck) {
@@ -917,6 +929,15 @@ const DeckStorageModal = ({ userId, currentDeck, currentDeckName, allCards, onCl
                                      : `偵測到同名牌組，按下儲存將「覆蓋」原檔（將累計為第 ${(matchingDeck.editCount || 0) + 1} 次修改）。`}
                              </span>
                          </div>
+                     ) : isLimitReached ? (
+                         <div className="text-xs font-bold text-red-700 bg-red-100/80 border border-red-200 rounded-md px-2.5 py-1.5 mt-1 flex items-center gap-1.5">
+                             <AlertCircle size={14} className="shrink-0 text-red-600" />
+                             <span>
+                                 {lang === 'en'
+                                     ? `Limit reached (${decks.length}/${MAX_CLOUD_DECKS}). Delete a deck or overwrite an existing one.`
+                                     : `已達 ${MAX_CLOUD_DECKS} 套儲存上限！無法另存新檔，請先刪除舊牌組，或改用下方「覆蓋」功能。`}
+                             </span>
+                         </div>
                      ) : (
                          <div className="text-[11px] font-bold text-blue-700/80 mt-0.5 px-1">
                              {lang === 'en' ? '✨ New name: will create a new cloud deck.' : '✨ 此為新名稱，將另存為一份新的雲端牌組。'}
@@ -942,15 +963,19 @@ const DeckStorageModal = ({ userId, currentDeck, currentDeckName, allCards, onCl
 
              <button
                  onClick={handleSave}
-                 disabled={isSaving}
-                 className={`w-full text-white px-4 py-2.5 rounded-lg font-bold text-sm flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-sm active:scale-95 transition-all ${
+                 disabled={isSaving || (!matchingDeck && isLimitReached)}
+                 className={`w-full text-white px-4 py-2.5 rounded-lg font-bold text-sm flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-95 transition-all ${
                      matchingDeck
                          ? 'bg-amber-600 hover:bg-amber-700'
+                         : isLimitReached
+                         ? 'bg-slate-500'
                          : 'bg-blue-600 hover:bg-blue-700'
                  }`}
              >
                  {isSaving ? "..." : matchingDeck ? (
                      <><RefreshCw size={16} /> {lang === 'en' ? `Overwrite "${matchingDeck.name}"` : `覆蓋現有牌組「${matchingDeck.name}」`}</>
+                 ) : isLimitReached ? (
+                     <><Lock size={16} /> {lang === 'en' ? `Deck Limit Reached (${decks.length}/${MAX_CLOUD_DECKS})` : `已達儲存上限 (${decks.length}/${MAX_CLOUD_DECKS})，請刪除或覆蓋舊牌組`}</>
                  ) : (
                      <><Save size={16} /> {lang === 'en' ? 'Save as New Deck' : '儲存為新牌組'}</>
                  )}
@@ -960,8 +985,8 @@ const DeckStorageModal = ({ userId, currentDeck, currentDeckName, allCards, onCl
          {/* 已儲存的牌組清單 */}
          <div className="flex-1 overflow-y-auto p-3 md:p-4 bg-slate-100">
              <div className="flex justify-between items-center mb-3 px-1">
-                 <h3 className="text-xs font-bold text-slate-500 uppercase">
-                     {lang === 'en' ? 'Saved Decks' : '已儲存的牌組'} ({decks.length})
+                 <h3 className={`text-xs font-bold uppercase ${isLimitReached ? 'text-red-600' : 'text-slate-500'}`}>
+                     {lang === 'en' ? 'Saved Decks' : '已儲存的牌組'} ({decks.length} / {MAX_CLOUD_DECKS})
                  </h3>
                  <span className="text-[11px] text-slate-400 font-medium">
                      {lang === 'en' ? 'Tap card to load' : '點擊牌組名稱即可載入'}
